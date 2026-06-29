@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * vc4-kms-dpi-a030vvn01-overlay.dts
+ *
+ * Conecta el panel AUO A030VVN01 (Retroflag GPi Case 2) al encoder DPI del
+ * Raspberry Pi bajo el driver KMS vc4 (vc4-kms-v3d).
+ *
+ * Clave: compatible = "auo,a030vvn01" (SIN "simple-panel" ni "panel-dpi"),
+ * para que matchee NUESTRO modulo out-of-tree y no el generico panel-dpi.
+ *
+ * Modela vc4-kms-dpi-generic: activa &dpi con pinctrl cpadhi de 18 bits
+ * (dpi_18bit_cpadhi_gpio0) y enlaza dpi_out <-> panel_in.
+ *
+ * Compilar: dtc -@ -I dts -O dtb -o vc4-kms-dpi-a030vvn01.dtbo \
+ *               vc4-kms-dpi-a030vvn01-overlay.dts
+ */
+
+/dts-v1/;
+/plugin/;
+
+/ {
+	compatible = "brcm,bcm2711";
+
+	/* Activa el encoder DPI y fija el pinmux a RGB666 CPADHI (18 bits). */
+	fragment@0 {
+		target = <&dpi>;
+		__overlay__ {
+			status = "okay";
+			pinctrl-names = "default";
+			pinctrl-0 = <&dpi_18bit_cpadhi_gpio0>;
+
+			port {
+				dpi_out: endpoint {
+					remote-endpoint = <&panel_in>;
+				};
+			};
+		};
+	};
+
+	/* Nodo del panel: compatible reclamado por panel-auo-a030vvn01.ko */
+	fragment@1 {
+		target-path = "/";
+		__overlay__ {
+			panel: panel-auo-a030vvn01 {
+				compatible = "auo,a030vvn01";
+				status = "okay";
+
+				port {
+					panel_in: endpoint {
+						remote-endpoint = <&dpi_out>;
+					};
+				};
+			};
+		};
+	};
+};
